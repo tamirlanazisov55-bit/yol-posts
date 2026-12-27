@@ -76,6 +76,7 @@ input[type=range]::-moz-range-thumb{width:11px;height:11px;border:0;border-radiu
         <div class="row"><span>Layout</span><div class="opts" id="layout" role="group" aria-label="Layout"></div></div>
         <div class="row" id="sizeRow"><span>Photo size</span><div class="opts" id="size" role="group" aria-label="Photo size"></div></div>
         <div class="row"><span>Background</span><div class="opts" id="paper" role="group" aria-label="Background"></div></div>
+        <div class="row"><span>Heading</span><div class="opts" id="heads" role="group" aria-label="Heading size"></div></div>
         <div class="row"><span>Logo</span><div class="opts" id="logo" role="group" aria-label="Logo"></div></div>
       </div>
       <label class="field"><span id="headName">Heading</span><textarea id="head" rows="1"></textarea></label>
@@ -109,7 +110,10 @@ const MODES={
 };
 const LAYOUTS={Post:["Top","Bottom","Full"],Story:["Top","Bottom","Full"],Cover:["Guest","Statement","Text only"]};
 const PAPERS={White:["#ffffff","#000000"],Cream:["#f1ede7","#000000"],Black:["#000000","#ffffff"]};
-const startSize=(m,l)=>m==="Cover"?{Guest:133,Statement:120,"Text only":45}[l]:l==="Full"?MODES[m].big:65;
+/* only two heading sizes exist in each layout */
+const HEADS={Guest:[90,133],Statement:[90,120],"Text only":[45,90]};
+const heads=(m,l)=>HEADS[l]||[65,MODES[m].big];
+const startSize=(m,l)=>["Guest","Statement","Full"].includes(l)?"Large":"Regular";
 const HINTS={Post:"Instagram post, 1080 × 1440. Heading at the top, text at the bottom, quiet between them.",Story:"Instagram story, 1080 × 1920. One photo, one heading, one thought.",Cover:"YouTube cover, 1920 × 1080. Name on the left, portrait on the right."};
 
 const doc=(layout,size,paper,logo,head,body,mode)=>({layout,size,paper,logo,head,body,headSize:startSize(mode,layout),shade:20,crop:{}});
@@ -117,7 +121,7 @@ const S={mode:"Post",link:"youtube.com/@yol.studio",
   Post:doc("Top","Large","White","None","Yol — stories of\nthe human journey.","Conversations with people about their lives, faith, challenges, and the choices that made them who they are today.","Post"),
   Story:doc("Bottom","Large","Black","None","Sometimes understanding\ncomes later.","What seemed like a coincidence yesterday may take on a completely different meaning over time.","Story"),
   Cover:doc("Guest","Large","White","Show","Guest\nName","","Cover")};
-try{const o=JSON.parse(localStorage.getItem("yol-posts")||"null");if(o&&MODES[o.mode]){S.mode=o.mode;if(typeof o.link==="string")S.link=o.link;for(const m in MODES)if(o[m]&&LAYOUTS[m].includes(o[m].layout)&&PAPERS[o[m].paper])Object.assign(S[m],o[m],{crop:{}})}}catch{}
+try{const o=JSON.parse(localStorage.getItem("yol-posts")||"null");if(o&&MODES[o.mode]){S.mode=o.mode;if(typeof o.link==="string")S.link=o.link;for(const m in MODES)if(o[m]&&LAYOUTS[m].includes(o[m].layout)&&PAPERS[o[m].paper]){Object.assign(S[m],o[m],{crop:{}});if(!["Regular","Large"].includes(S[m].headSize))S[m].headSize=startSize(m,S[m].layout)}}}catch{}
 const store=()=>{try{localStorage.setItem("yol-posts",JSON.stringify(S))}catch{}};
 let photo=null, shrunk=false, area=null;
 const D=()=>S[S.mode], cropOf=()=>{const d=D(),k=d.layout+d.size;return d.crop[k]||(d.crop[k]={z:100,x:0,y:0})};
@@ -139,11 +143,12 @@ function put(k,s,L,x,y,color,align){
     if(canSpace)ctx.fillText(l,X,Y);else{let p="";for(const c of l){ctx.fillText(c,X+ctx.measureText(p).width+[...p].length*s*FACE[k].ls,Y);p+=c}}});
 }
 const tall=(k,s,L)=>L.length*FACE[k].lh*s;
-/* the heading gives way before it touches the text */
-function fit(text,size,maxW,maxH,min){
-  if(!text.trim())return{s:size,L:[]};
-  for(let s=size;;s=Math.max(min,s-1)){const L=wrap("serif",s,text,s<100?Math.min(maxW,Math.max(S.mode==="Post"?640:780,s*10)):maxW);
-    if((tall("serif",s,L)<=maxH&&measure("serif",s,L)<=maxW+1)||s<=min){if(s<size)shrunk=true;return{s,L}}}
+/* a large heading that does not fit falls back to the regular size; there is nothing in between */
+function fit(text,maxW,maxH){
+  const d=D(),[small,big]=heads(S.mode,d.layout);if(!text.trim())return{s:small,L:[]};
+  const at=s=>{const L=wrap("serif",s,text,s<100?Math.min(maxW,Math.max(S.mode==="Post"?640:780,s*10)):maxW);return{s,L,ok:tall("serif",s,L)<=maxH&&measure("serif",s,L)<=maxW+1}};
+  if(d.headSize==="Large"){const h=at(big);if(h.ok)return h;shrunk=true}
+  return at(small);
 }
 
 /* ---------- parts ---------- */
@@ -172,28 +177,28 @@ function paint(live){
   const headW=logo==="Top"&&d.layout!=="Top"?beside:area1;
   const bodyW=Math.min(680,logo==="Bottom"&&d.layout!=="Bottom"?beside:area1);
   const B=hasBody?wrap("sans",BODY,d.body,bodyW):[],bh=tall("sans",BODY,B);
-  const h=fit(d.head,d.headSize,headW,bottom-top-(bh?bh+GAP:0)-(logo==="Bottom"&&d.layout==="Top"&&!hasBody?lh+GAP:0),40);
+  const h=fit(d.head,headW,bottom-top-(bh?bh+GAP:0)-(logo==="Bottom"&&d.layout==="Top"&&!hasBody?lh+GAP:0));
   put("serif",h.s,h.L,M,top,ink);if(B.length)put("sans",BODY,B,M,bottom-bh,ink);
   if(logo==="Top"){if(d.layout==="Top"){const y=M+lh/3;sign(M,y,lw,readable(M,y,lw,lh))}else sign(W-M-lw,M,lw,ink)}
   if(logo==="Bottom"){if(d.layout==="Bottom"){const y=H-M-lh;sign(M,y,lw,readable(M,y,lw,lh))}else sign(hasBody?W-M-lw:M,H-M-lh,lw,ink)}
-  return tall("serif",h.s,h.L)+(bh?bh+GAP:0)<=bottom-top+1;
+  return h.ok!==false;
 }
 function cover(m,d,ink,live){
   const{W,H}=m,dark=d.paper==="Black",only=d.layout==="Text only",state=d.layout==="Statement";if(dark)ink="#f1ede7";
   if(!only)image(892,INSET,879,986,live,dark);
   const cx=only?W/2:446.5,maxW=only?W-240:state?860:830,lw=state?363:m.logo,lh=lw*LH/LW,show=d.logo==="Show";
-  const h=fit(d.head,d.headSize,maxW,state?(show?790:970):(show?560:700),30),th=tall("serif",h.s,h.L);
+  const h=fit(d.head,maxW,state?(show?790:970):(show?560:700)),th=tall("serif",h.s,h.L);
   if(state)put("serif",h.s,h.L,14,14,ink);
   else{put("serif",h.s,h.L,cx,clamp(500-th/2,130,760-th),ink,"center");if(S.link.trim())put("serif",22,[S.link.trim()],cx,77,ink,"center")}
   /* the signature is centred by its visual mass, not by its box */
   if(show)sign(state?14:cx-lw/2+lw*.0834,state?832:785,lw,ink);
-  return th<=(state?970:700);
+  return h.ok!==false;
 }
 
 /* ---------- screen ---------- */
 let queued=false;const draw=()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;show()})}};
 function show(){const ok=paint(true),edge=D().paper==="White"&&!(area&&area.w>MODES[S.mode].W-1);cv.classList.toggle("edge",edge);size();
-  $("hint").textContent=!ok?"Too much text for this layout. Shorten it or choose a smaller photo.":shrunk?"The heading is a little smaller than set, so that everything fits.":HINTS[S.mode];
+  $("hint").textContent=!ok?"Too much text for this layout. Shorten it or choose a smaller photo.":shrunk?"The large heading does not fit here, so the regular size is used.":HINTS[S.mode];
   cv.style.cursor=area?(photo?"grab":"pointer"):"default"}
 function size(){const[w,h]=MODES[S.mode].out,st=$("stage");if(matchMedia("(max-width:800px)").matches)st.style.height=Math.min(st.clientWidth*h/w,innerHeight*.62)+"px";else st.style.height="";const r=st.getBoundingClientRect(),k=Math.min(r.width/w,r.height/h);cv.style.width=Math.floor(w*k)+"px";cv.style.height=Math.floor(h*k)+"px"}
 async function fonts(){const t=(D().head+D().body+S.link)||"a";try{await Promise.all([document.fonts.load('65px "Yol Serif"',t+"AaЯя"),document.fonts.load('32px "Yol Sans"',t+"AaЯя")])}catch{}draw()}
@@ -204,17 +209,19 @@ group("layout",()=>D().layout,v=>{const d=D();d.layout=v;d.headSize=startSize(S.
 group("size",()=>D().size,v=>D().size=v);
 group("paper",()=>D().paper,v=>D().paper=v);
 group("logo",()=>D().logo,v=>D().logo=v);
-const SL=[["headSize","Heading",()=>D(),30,165],["z","Zoom",()=>cropOf(),100,300],["shade","Shade",()=>D(),0,70]];
+group("heads",()=>D().headSize,v=>D().headSize=v);
+const SL=[["z","Zoom",()=>cropOf(),100,300],["shade","Shade",()=>D(),0,70]];
 SL.forEach(([k,label,at,min,max])=>{const l=document.createElement("label");l.dataset.k=k;l.innerHTML=`<span>${label}</span><input type="range" min="${min}" max="${max}"><output></output>`;l.children[1].oninput=e=>{at()[k]=+e.target.value;l.children[2].textContent=e.target.value;store();draw()};$("sliders").append(l)});
 function sync(){
   const d=D(),c=S.mode==="Cover",text=c&&d.layout==="Text only";
-  $("modes").set(Object.keys(MODES));$("layout").set(LAYOUTS[S.mode]);$("size").set(["Large","Small"]);$("paper").set(Object.keys(PAPERS));$("logo").set(c?["None","Show"]:["None","Top","Bottom"]);
-  ["modes","layout","size","paper","logo"].forEach(i=>$(i).mark());
+  $("modes").set(Object.keys(MODES));$("layout").set(LAYOUTS[S.mode]);$("size").set(["Large","Small"]);$("paper").set(Object.keys(PAPERS));$("heads").set(["Regular","Large"]);$("logo").set(c?["None","Show"]:["None","Top","Bottom"]);
+  ["modes","layout","size","paper","logo","heads"].forEach(i=>$(i).mark());
   $("sizeRow").hidden=c||d.layout==="Full";$("bodyField").hidden=c;$("linkField").hidden=!c||d.layout==="Statement";$("photoSet").hidden=text;
   $("headName").textContent=c&&d.layout==="Guest"?"Guest name":"Heading";
   for(const[i,v]of[["head",d.head],["body",d.body],["link",S.link]])if($(i).value!==v)$(i).value=v;
   $("add").textContent=photo?"Replace":"Add";$("remove").hidden=!photo;
-  [...$("sliders").children].forEach((l,i)=>{const[k,,at]=SL[i];l.hidden=k==="z"?(!photo||text):k==="shade"?(!photo||d.layout!=="Full"):false;l.children[1].value=at()[k];l.children[2].textContent=Math.round(at()[k])});
+  [...$("sliders").children].forEach((l,i)=>{const[k,,at]=SL[i];l.hidden=!photo||text||(k==="shade"&&d.layout!=="Full");l.children[1].value=at()[k];l.children[2].textContent=Math.round(at()[k])});
+  $("sliders").hidden=!photo||text;
   store();fonts();
 }
 $("head").oninput=e=>{D().head=e.target.value;store();fonts()};
