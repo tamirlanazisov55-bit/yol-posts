@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yol Posts</title>
+<meta name="description" content="Make Instagram posts, stories and YouTube covers in the Yol style.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f1ede7'/%3E%3Cpath d='M8 5h16v14H8z'/%3E%3Cpath d='M8 23h10M8 26h7' stroke='%23000' stroke-width='1.5'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+*{box-sizing:border-box;margin:0}
+:root{--ink:#000;--paper:#fff;--cream:#f1ede7;--quiet:#6f6c67;--line:#d5d1ca;--gap:24px}
+html,body{height:100%}
+body{font:400 14px/1.3 "Yol Sans",sans-serif;letter-spacing:-.01em;color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;letter-spacing:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;text-align:left}
+:focus-visible{outline:1px solid var(--ink);outline-offset:4px}
+main{display:grid;grid-template-columns:300px minmax(0,1fr);gap:var(--gap);height:100dvh;padding:var(--gap)}
+aside{display:flex;flex-direction:column;justify-content:space-between;gap:28px;min-height:0;overflow-y:auto;scrollbar-width:none;padding:0 4px 4px 0}
+aside::-webkit-scrollbar{display:none}
+h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.modes{display:flex;gap:18px;margin-top:2px}
+.modes button{font:400 36px/1 "Yol Serif",serif;letter-spacing:.015em;color:var(--quiet);opacity:.62;transition:opacity .2s,color .2s}
+.opts button{color:var(--quiet);transition:color .2s}
+.modes button:hover,.opts button:hover{color:var(--ink);opacity:1}
+[aria-pressed=true]{color:var(--ink)!important;opacity:1!important}
+#hint{margin-top:16px;max-width:32ch;color:var(--quiet);min-height:3.9em}
+.panel{display:grid;gap:20px}
+.row{display:grid;grid-template-columns:88px 1fr;gap:12px;align-items:baseline}
+.set{display:grid;gap:10px}
+.opts{display:flex;flex-wrap:wrap;gap:6px 14px}
+.field{display:block}
+.field span{display:block;color:var(--quiet);margin-bottom:2px}
+textarea,input[type=text]{display:block;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:4px 0 8px;resize:none;outline:0;field-sizing:content;max-height:9.5em}
+textarea:focus,input[type=text]:focus{border-color:var(--ink)}
+#head{font:400 24px/1.02 "Yol Serif",serif;letter-spacing:.015em}
+.sliders{display:grid}
+.sliders label{display:grid;grid-template-columns:88px 1fr 28px;gap:12px;align-items:center;height:26px}
+output{text-align:right;color:var(--quiet);font-variant-numeric:tabular-nums}
+input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:26px;background:none;cursor:pointer;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:1px;background:var(--line)}
+input[type=range]::-moz-range-track{height:1px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:11px;height:11px;border-radius:50%;background:var(--ink);margin-top:-5px}
+input[type=range]::-moz-range-thumb{width:11px;height:11px;border:0;border-radius:50%;background:var(--ink)}
+.act button{color:var(--ink);padding:4px 0}
+.act button:hover{opacity:.5}
+.act button:disabled{opacity:.3;cursor:default}
+.act.wide{justify-content:space-between}
+#stage{position:relative;min-width:0;min-height:0;display:grid;place-items:center;overflow:hidden}
+#board{display:block;user-select:none;-webkit-user-select:none;touch-action:none}
+#board.edge{outline:1px solid var(--line);outline-offset:-1px}
+#stage.over #board{outline:1px solid var(--ink);outline-offset:-1px}
+[hidden]{display:none!important}
+@media (max-width:800px){
+  :root{--gap:16px}
+  main{grid-template-columns:minmax(0,1fr);height:auto}
+  #stage{order:-1;height:62dvh}
+  aside{overflow:visible}
+  #hint{min-height:0}
+  body{font-size:16px}
+  .sliders label,input[type=range]{height:36px}
+  .opts button{padding:6px 0}
+}
+</style>
+</head>
+<body>
+<main>
+  <aside>
+    <header>
+      <h1>Yol Posts</h1>
+      <div class="modes" id="modes" role="group" aria-label="Format"></div>
+      <p id="hint" aria-live="polite"></p>
+    </header>
+    <div class="panel">
+      <div class="set">
+        <div class="row"><span>Layout</span><div class="opts" id="layout" role="group" aria-label="Layout"></div></div>
+        <div class="row" id="sizeRow"><span>Photo size</span><div class="opts" id="size" role="group" aria-label="Photo size"></div></div>
+        <div class="row"><span>Background</span><div class="opts" id="paper" role="group" aria-label="Background"></div></div>
+        <div class="row"><span>Logo</span><div class="opts" id="logo" role="group" aria-label="Logo"></div></div>
+      </div>
+      <label class="field"><span id="headName">Heading</span><textarea id="head" rows="1"></textarea></label>
+      <label class="field" id="bodyField"><span>Text</span><textarea id="body" rows="2"></textarea></label>
+      <label class="field" id="linkField"><span>Link</span><input type="text" id="link" spellcheck="false"></label>
+      <div class="set" id="photoSet">
+        <div class="row"><span>Photo</span><div class="opts act"><button type="button" id="add">Add</button><button type="button" id="remove">Remove</button></div></div>
+      </div>
+      <div class="sliders" id="sliders"></div>
+      <div class="opts act wide">
+        <button type="button" id="copy">Copy image</button>
+        <button type="button" id="png">PNG</button>
+        <button type="button" id="jpg">JPG</button>
+      </div>
+      <input type="file" id="file" accept="image/*" hidden>
+    </div>
+  </aside>
+  <section id="stage" aria-label="Preview"><canvas id="board" role="img" aria-label="Preview of the layout"></canvas></section>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const LOGO=new Path2D("M501 50C510 46 521 45 525 47C528 48 529 49 529 51C529 57 496 86 467 106C456 114 445 123 442 126C439 128 422 141 405 154C388 167 371 180 367 183C364 186 359 189 358 189C354 189 325 220 328 221C329 221 337 218 348 213C356 209 377 199 383 197C412 183 436 172 437 173C438 174 410 189 375 207C340 224 306 242 299 246C287 254 245 289 234 301C232 304 223 311 216 316C201 327 201 327 167 354C154 365 138 378 132 384C127 389 105 406 84 422C45 453 17 470 6 470C2 470 0 467 0 462C0 462 0 461 0 461C0 458 2 454 5 449C6 446 8 442 11 439C16 431 22 423 30 415C35 409 41 404 46 400C82 369 90 362 114 348C117 346 129 338 140 330C151 323 161 317 163 316C176 308 190 299 205 290C211 286 213 283 212 277C210 269 221 256 275 200C286 189 295 179 304 170C314 159 325 147 333 138C338 133 342 128 345 124C347 123 348 122 349 120C357 110 361 105 365 103C367 102 370 102 371 103C374 104 376 108 369 115C366 119 353 132 341 146C318 172 291 201 269 223C249 244 243 251 247 250C252 247 256 244 260 241C276 230 293 220 310 209C329 197 351 180 371 163C381 154 393 143 405 131C405 131 406 131 406 130C407 129 408 129 408 128C413 122 432 106 450 89C466 76 478 66 487 59C492 55 495 53 497 52C499 51 500 51 501 50ZM238 283C238 281 237 281 226 286C180 310 111 359 61 402C44 416 22 445 26 446C28 447 38 441 49 434C54 431 62 425 73 417C84 408 111 387 124 377C126 375 139 364 154 352C196 319 238 284 238 283ZM503 69C525 50 512 54 483 76C459 94 420 130 432 124C441 119 489 82 503 69ZM793 2C798 0 803 0 807 0C817 0 824 2 824 8C824 13 810 24 795 32C792 34 778 41 766 47C754 54 743 60 742 60C737 60 749 51 759 47C765 44 770 41 770 40C770 39 775 36 781 34C787 32 797 25 804 20C814 11 814 10 808 10C796 10 778 19 758 35C732 56 729 59 731 63C732 64 727 69 719 73C698 83 680 99 632 145C602 174 589 189 589 194C593 194 600 191 614 185C618 182 623 180 629 177C642 171 656 164 672 156C714 136 760 114 762 114C762 114 762 114 762 114C777 108 793 100 799 97C804 95 807 94 810 93C813 93 816 93 818 94C819 95 820 95 822 95C838 101 884 100 926 93C938 91 956 87 971 85C971 85 972 85 972 84C990 81 1008 77 1022 73C1029 71 1037 69 1045 67C1117 45 1115 43 1115 46C1115 50 1107 55 1071 67C1022 84 989 92 948 100C928 103 906 107 897 109C876 113 826 113 816 109C809 106 804 106 788 113C758 124 603 201 593 209C578 221 556 224 556 214C556 213 557 211 558 209C559 208 559 207 560 206C561 204 569 194 581 182C593 169 609 154 624 139C634 129 642 120 648 114C650 112 651 110 650 110C647 109 529 165 526 169C524 171 484 195 468 204C464 207 455 208 449 208C436 209 435 202 447 187C450 183 453 179 455 178C461 171 465 165 465 164C465 157 535 112 541 114C542 114 542 114 543 115C544 115 545 115 546 115C547 116 548 116 549 116C551 116 554 121 556 127C558 134 561 139 563 139C564 139 571 136 582 132C584 131 587 130 589 129C607 121 631 110 650 101C652 100 655 99 657 97C658 97 658 97 659 97C673 89 695 72 717 54C718 54 718 53 719 52C720 52 720 52 720 51C731 41 748 27 764 17C769 14 773 11 775 10C779 8 782 6 786 5C788 3 791 2 793 2ZM545 133C543 124 538 126 514 141C482 161 464 179 475 179C488 175 518 161 531 151C532 151 533 150 533 150C541 143 546 137 545 133ZM457 162C464 162 463 164 455 166C452 167 449 167 450 165C452 164 455 162 457 162Z"),LW=1115,LH=470;
+
+/* ---------- the system, measured from the brand layouts ---------- */
+const M=24, INSET=7, GAP=24, BODY=32;
+const MODES={
+  Post:{W:919,H:919*4/3,out:[1080,1440],logo:278,photo:{Large:800,Small:509},big:135},
+  Story:{W:1080,H:1920,out:[1080,1920],logo:327,photo:{Large:1467,Small:1066},big:145},
+  Cover:{W:1778,H:1000,out:[1920,1080],logo:327}
+};
+const LAYOUTS={Post:["Top","Bottom","Full"],Story:["Top","Bottom","Full"],Cover:["Guest","Statement","Text only"]};
+const PAPERS={White:["#ffffff","#000000"],Cream:["#f1ede7","#000000"],Black:["#000000","#ffffff"]};
+const startSize=(m,l)=>m==="Cover"?{Guest:133,Statement:120,"Text only":45}[l]:l==="Full"?MODES[m].big:65;
+const HINTS={Post:"Instagram post, 1080 × 1440. Heading at the top, text at the bottom, quiet between them.",Story:"Instagram story, 1080 × 1920. One photo, one heading, one thought.",Cover:"YouTube cover, 1920 × 1080. Name on the left, portrait on the right."};
+
+const doc=(layout,size,paper,logo,head,body,mode)=>({layout,size,paper,logo,head,body,headSize:startSize(mode,layout),shade:20,crop:{}});
+const S={mode:"Post",link:"youtube.com/@yol.studio",
+  Post:doc("Top","Large","White","None","Yol — stories of\nthe human journey.","Conversations with people about their lives, faith, challenges, and the choices that made them who they are today.","Post"),
+  Story:doc("Bottom","Large","Black","None","Sometimes understanding\ncomes later.","What seemed like a coincidence yesterday may take on a completely different meaning over time.","Story"),
+  Cover:doc("Guest","Large","White","Show","Guest\nName","","Cover")};
+try{const o=JSON.parse(localStorage.getItem("yol-posts")||"null");if(o&&MODES[o.mode]){S.mode=o.mode;if(typeof o.link==="string")S.link=o.link;for(const m in MODES)if(o[m]&&LAYOUTS[m].includes(o[m].layout)&&PAPERS[o[m].paper])Object.assign(S[m],o[m],{crop:{}})}}catch{}
+const store=()=>{try{localStorage.setItem("yol-posts",JSON.stringify(S))}catch{}};
+let photo=null, shrunk=false, area=null;
+const D=()=>S[S.mode], cropOf=()=>{const d=D(),k=d.layout+d.size;return d.crop[k]||(d.crop[k]={z:100,x:0,y:0})};
+
+/* ---------- text ---------- */
+const cv=$("board"),ctx=cv.getContext("2d",{willReadFrequently:true}),canSpace="letterSpacing" in ctx;
+const FACE={serif:{f:'"Yol Serif"',lh:.9,ls:.015,base:.838},sans:{f:'"Yol Sans"',lh:1.14,ls:-.02,base:.934}};
+const setFont=(k,s)=>{ctx.font=`${s}px ${FACE[k].f}`;if(canSpace)ctx.letterSpacing=s*FACE[k].ls+"px"};
+const wide=(k,s,t)=>ctx.measureText(t).width+(canSpace?0:[...t].length*s*FACE[k].ls)-s*FACE[k].ls;
+function wrap(k,s,text,max){
+  setFont(k,s);const out=[];
+  for(const para of text.replace(/\s+$/,"").split("\n")){let line="";for(const w of para.split(/ +/)){const t=line?line+" "+w:w;if(line&&wide(k,s,t)>max){out.push(line);line=w}else line=t}out.push(line)}
+  return out;
+}
+const measure=(k,s,L)=>{setFont(k,s);return Math.max(0,...L.map(l=>wide(k,s,l)))};
+function put(k,s,L,x,y,color,align){
+  setFont(k,s);ctx.fillStyle=color;ctx.textBaseline="alphabetic";ctx.textAlign="left";
+  L.forEach((l,i)=>{const X=align==="center"?x-wide(k,s,l)/2:x,Y=y+(i*FACE[k].lh+FACE[k].base)*s;
+    if(canSpace)ctx.fillText(l,X,Y);else{let p="";for(const c of l){ctx.fillText(c,X+ctx.measureText(p).width+[...p].length*s*FACE[k].ls,Y);p+=c}}});
+}
+const tall=(k,s,L)=>L.length*FACE[k].lh*s;
+/* the heading gives way before it touches the text */
+function fit(text,size,maxW,maxH,min){
+  if(!text.trim())return{s:size,L:[]};
+  for(let s=size;;s=Math.max(min,s-1)){const L=wrap("serif",s,text,s<100?Math.min(maxW,Math.max(S.mode==="Post"?640:780,s*10)):maxW);
+    if((tall("serif",s,L)<=maxH&&measure("serif",s,L)<=maxW+1)||s<=min){if(s<size)shrunk=true;return{s,L}}}
+}
+
+/* ---------- parts ---------- */
+function image(x,y,w,h,live,dark){
+  area={x,y,w,h};ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
+  if(photo){const c=cropOf(),k=Math.max(w/photo.width,h/photo.height)*c.z/100,iw=photo.width*k,ih=photo.height*k;ctx.imageSmoothingQuality="high";ctx.drawImage(photo,x+(w-iw)/2+c.x*(iw-w)/2,y+(h-ih)/2+c.y*(ih-h)/2,iw,ih)}
+  else{ctx.fillStyle=dark?"#23211f":"#ddd8cf";ctx.fillRect(x,y,w,h);if(live){const t=["Add a photo"];put("sans",BODY,t,x+w/2,y+h/2-BODY/2,dark?"#a9a49c":"#6f6c67","center")}}
+  ctx.restore();
+}
+function sign(x,y,w,color){ctx.save();ctx.translate(x,y);ctx.scale(w/LW,w/LW);ctx.fillStyle=color;ctx.fill(LOGO,"evenodd");ctx.restore()}
+/* on a photo the signature takes whichever colour reads */
+function readable(x,y,w,h){const t=ctx.getTransform(),d=ctx.getImageData(Math.max(0,x*t.a|0),Math.max(0,y*t.d|0),Math.max(1,w*t.a|0),Math.max(1,h*t.d|0)).data;let s=0,n=0;for(let i=0;i<d.length;i+=64){s+=d[i]*.3+d[i+1]*.59+d[i+2]*.11;n++}return s/n>135?"#000000":"#ffffff"}
+
+/* ---------- layouts ---------- */
+function paint(live){
+  const m=MODES[S.mode],d=D(),{W,H}=m,[ow,oh]=m.out;let[bg,ink]=PAPERS[d.paper];
+  if(cv.width!==ow||cv.height!==oh){cv.width=ow;cv.height=oh}
+  ctx.setTransform(ow/W,0,0,oh/H,0,0);ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);shrunk=false;area=null;
+  if(S.mode==="Cover")return cover(m,d,ink,live);
+  const lw=m.logo,lh=lw*LH/LW,logo=d.logo,full=d.layout==="Full",dark=d.paper==="Black",ph=m.photo[d.size];
+  let top=M,bottom=H-M;
+  if(full){image(0,0,W,H,live,true);if(photo&&d.shade){const a=d.shade/100;ctx.fillStyle=`rgba(0,0,0,${a})`;ctx.fillRect(0,0,W,H);const g=ctx.createLinearGradient(0,H*.68,0,H);g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(1,`rgba(0,0,0,${Math.min(.9,a*3)})`);ctx.fillStyle=g;ctx.fillRect(0,H*.68,W,H*.32)}ink="#ffffff"}
+  else if(d.layout==="Top"){image(INSET,INSET,W-INSET*2,ph,live,dark);top=INSET+ph+GAP}
+  else{image(INSET,H-INSET-ph,W-INSET*2,ph,live,dark);bottom=H-INSET-ph-GAP}
+  const area1=W-M*2,beside=area1-lw-M,hasBody=!!d.body.trim();
+  const headW=logo==="Top"&&d.layout!=="Top"?beside:area1;
+  const bodyW=Math.min(680,logo==="Bottom"&&d.layout!=="Bottom"?beside:area1);
+  const B=hasBody?wrap("sans",BODY,d.body,bodyW):[],bh=tall("sans",BODY,B);
+  const h=fit(d.head,d.headSize,headW,bottom-top-(bh?bh+GAP:0)-(logo==="Bottom"&&d.layout==="Top"&&!hasBody?lh+GAP:0),40);
+  put("serif",h.s,h.L,M,top,ink);if(B.length)put("sans",BODY,B,M,bottom-bh,ink);
+  if(logo==="Top"){if(d.layout==="Top"){const y=M+lh/3;sign(M,y,lw,readable(M,y,lw,lh))}else sign(W-M-lw,M,lw,ink)}
+  if(logo==="Bottom"){if(d.layout==="Bottom"){const y=H-M-lh;sign(M,y,lw,readable(M,y,lw,lh))}else sign(hasBody?W-M-lw:M,H-M-lh,lw,ink)}
+  return tall("serif",h.s,h.L)+(bh?bh+GAP:0)<=bottom-top+1;
+}
+function cover(m,d,ink,live){
+  const{W,H}=m,dark=d.paper==="Black",only=d.layout==="Text only",state=d.layout==="Statement";if(dark)ink="#f1ede7";
+  if(!only)image(892,INSET,879,986,live,dark);
+  const cx=only?W/2:446.5,maxW=only?W-240:state?860:830,lw=state?363:m.logo,lh=lw*LH/LW,show=d.logo==="Show";
+  const h=fit(d.head,d.headSize,maxW,state?(show?790:970):(show?560:700),30),th=tall("serif",h.s,h.L);
+  if(state)put("serif",h.s,h.L,14,14,ink);
+  else{put("serif",h.s,h.L,cx,clamp(500-th/2,130,760-th),ink,"center");if(S.link.trim())put("serif",22,[S.link.trim()],cx,77,ink,"center")}
+  /* the signature is centred by its visual mass, not by its box */
+  if(show)sign(state?14:cx-lw/2+lw*.0834,state?832:785,lw,ink);
+  return th<=(state?970:700);
+}
+
+/* ---------- screen ---------- */
+let queued=false;const draw=()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;show()})}};
+function show(){const ok=paint(true),edge=D().paper==="White"&&!(area&&area.w>MODES[S.mode].W-1);cv.classList.toggle("edge",edge);size();
+  $("hint").textContent=!ok?"Too much text for this layout. Shorten it or choose a smaller photo.":shrunk?"The heading is a little smaller than set, so that everything fits.":HINTS[S.mode];
+  cv.style.cursor=area?(photo?"grab":"pointer"):"default"}
+function size(){const[w,h]=MODES[S.mode].out,st=$("stage");if(matchMedia("(max-width:800px)").matches)st.style.height=Math.min(st.clientWidth*h/w,innerHeight*.62)+"px";else st.style.height="";const r=st.getBoundingClientRect(),k=Math.min(r.width/w,r.height/h);cv.style.width=Math.floor(w*k)+"px";cv.style.height=Math.floor(h*k)+"px"}
+async function fonts(){const t=(D().head+D().body+S.link)||"a";try{await Promise.all([document.fonts.load('65px "Yol Serif"',t+"AaЯя"),document.fonts.load('32px "Yol Sans"',t+"AaЯя")])}catch{}draw()}
+
+const group=(id,get,set)=>{const box=$(id);box.set=names=>{if(box.names===names.join())return;box.names=names.join();box.replaceChildren(...names.map(n=>{const b=document.createElement("button");b.type="button";b.textContent=b.dataset.v=n;b.onclick=()=>{set(n);sync()};return b}))};box.mark=()=>[...box.children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===get()))};
+group("modes",()=>S.mode,v=>S.mode=v);
+group("layout",()=>D().layout,v=>{const d=D();d.layout=v;d.headSize=startSize(S.mode,v)});
+group("size",()=>D().size,v=>D().size=v);
+group("paper",()=>D().paper,v=>D().paper=v);
+group("logo",()=>D().logo,v=>D().logo=v);
+const SL=[["headSize","Heading",()=>D(),30,165],["z","Zoom",()=>cropOf(),100,300],["shade","Shade",()=>D(),0,70]];
+SL.forEach(([k,label,at,min,max])=>{const l=document.createElement("label");l.dataset.k=k;l.innerHTML=`<span>${label}</span><input type="range" min="${min}" max="${max}"><output></output>`;l.children[1].oninput=e=>{at()[k]=+e.target.value;l.children[2].textContent=e.target.value;store();draw()};$("sliders").append(l)});
+function sync(){
+  const d=D(),c=S.mode==="Cover",text=c&&d.layout==="Text only";
+  $("modes").set(Object.keys(MODES));$("layout").set(LAYOUTS[S.mode]);$("size").set(["Large","Small"]);$("paper").set(Object.keys(PAPERS));$("logo").set(c?["None","Show"]:["None","Top","Bottom"]);
+  ["modes","layout","size","paper","logo"].forEach(i=>$(i).mark());
+  $("sizeRow").hidden=c||d.layout==="Full";$("bodyField").hidden=c;$("linkField").hidden=!c||d.layout==="Statement";$("photoSet").hidden=text;
+  $("headName").textContent=c&&d.layout==="Guest"?"Guest name":"Heading";
+  for(const[i,v]of[["head",d.head],["body",d.body],["link",S.link]])if($(i).value!==v)$(i).value=v;
+  $("add").textContent=photo?"Replace":"Add";$("remove").hidden=!photo;
+  [...$("sliders").children].forEach((l,i)=>{const[k,,at]=SL[i];l.hidden=k==="z"?(!photo||text):k==="shade"?(!photo||d.layout!=="Full"):false;l.children[1].value=at()[k];l.children[2].textContent=Math.round(at()[k])});
+  store();fonts();
+}
+$("head").oninput=e=>{D().head=e.target.value;store();fonts()};
+$("body").oninput=e=>{D().body=e.target.value;store();fonts()};
+$("link").oninput=e=>{S.link=e.target.value;store();fonts()};
+
+/* ---------- photo ---------- */
+const warn=t=>{$("hint").textContent=t};
+async function load(file){
+  if(!file)return;if(!/^image\//.test(file.type)&&!/\.(jpe?g|png|webp|avif|gif|heic)$/i.test(file.name||""))return warn("This is not an image. Use JPG, PNG or WebP.");
+  const u=URL.createObjectURL(file),i=new Image();i.src=u;
+  try{await i.decode()}catch{URL.revokeObjectURL(u);return warn("This image can’t be opened here. Save it as JPG or PNG and try again.")}
+  const k=Math.min(1,3600/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(i.naturalWidth*k));c.height=Math.max(1,Math.round(i.naturalHeight*k));const x=c.getContext("2d");x.imageSmoothingQuality="high";x.drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);
+  photo=c;for(const m in MODES)S[m].crop={};sync();
+}
+$("add").onclick=()=>$("file").click();
+$("file").onchange=e=>{load(e.target.files[0]);e.target.value=""};
+$("remove").onclick=()=>{photo=null;sync()};
+addEventListener("dragover",e=>{e.preventDefault();$("stage").classList.add("over")});
+addEventListener("dragleave",e=>{if(!e.relatedTarget)$("stage").classList.remove("over")});
+addEventListener("drop",e=>{e.preventDefault();$("stage").classList.remove("over");load(e.dataTransfer.files[0])});
+addEventListener("paste",e=>{const f=[...(e.clipboardData?.files||[])].find(f=>/^image\//.test(f.type));if(f){e.preventDefault();load(f)}});
+const at=e=>{const r=cv.getBoundingClientRect(),m=MODES[S.mode];return[(e.clientX-r.left)/r.width*m.W,(e.clientY-r.top)/r.height*m.H]},inside=p=>area&&p[0]>=area.x&&p[0]<=area.x+area.w&&p[1]>=area.y&&p[1]<=area.y+area.h;
+const fingers=new Map();let pinch=0;
+const zoomTo=z=>{cropOf().z=clamp(z,100,300);const l=$("sliders").querySelector("[data-k=z]");l.children[1].value=cropOf().z;l.children[2].textContent=Math.round(cropOf().z);store();draw()};
+cv.addEventListener("pointerdown",e=>{const p=at(e);if(!inside(p))return;if(!photo){$("file").click();return}cv.setPointerCapture(e.pointerId);fingers.set(e.pointerId,p);pinch=0});
+cv.addEventListener("pointermove",e=>{const o=fingers.get(e.pointerId);if(!o)return;const p=at(e);fingers.set(e.pointerId,p);
+  if(fingers.size===2){const[a,b]=[...fingers.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)zoomTo(cropOf().z*d/pinch);pinch=d;return}
+  const c=cropOf(),k=Math.max(area.w/photo.width,area.h/photo.height)*c.z/100,ox=photo.width*k-area.w,oy=photo.height*k-area.h;
+  if(ox>1)c.x=clamp(c.x+(p[0]-o[0])/(ox/2),-1,1);if(oy>1)c.y=clamp(c.y+(p[1]-o[1])/(oy/2),-1,1);draw();cv.style.cursor="grabbing"});
+const lift=e=>{fingers.delete(e.pointerId);pinch=0;draw()};cv.addEventListener("pointerup",lift);cv.addEventListener("pointercancel",lift);
+cv.addEventListener("wheel",e=>{if(!photo||!inside(at(e)))return;e.preventDefault();zoomTo(cropOf().z*Math.exp(-e.deltaY*.0015))},{passive:false});
+
+/* ---------- export ---------- */
+const say=(b,t)=>{const o=b.dataset.t||(b.dataset.t=b.textContent);b.textContent=t;clearTimeout(b.timer);b.timer=setTimeout(()=>b.textContent=o,1400)};
+const blob=(type,q)=>{paint(false);return new Promise((ok,no)=>cv.toBlob(b=>{draw();b?ok(b):no()},type,q))};
+const save=(type,ext,q)=>async e=>{const btn=e.currentTarget;try{const b=await blob(type,q),a=document.createElement("a"),slug=D().head.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,"-").replace(/^-|-$/g,"").slice(0,40).replace(/-$/,"");a.href=URL.createObjectURL(b);a.download=["yol",S.mode.toLowerCase(),slug].filter(Boolean).join("-")+"."+ext;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}catch{say(btn,"Failed")}};
+$("png").onclick=save("image/png","png");$("jpg").onclick=save("image/jpeg","jpg",.93);
+$("copy").onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.write([new ClipboardItem({"image/png":blob("image/png")})]);say(b,"Copied")}catch{say(b,"Not copied")}};
+
+new ResizeObserver(size).observe($("stage"));
+sync();
+</script>
+</body>
+</html>
